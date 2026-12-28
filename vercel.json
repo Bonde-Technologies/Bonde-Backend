@@ -1,17 +1,30 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "regions": ["fra1"],
-  "buildCommand": "pnpm build",
+  "regions": [
+    "fra1"
+  ],
+  "buildCommand": "node scripts/vercel-build.mjs",
   "outputDirectory": "public",
   "git": {
-    "deploymentEnabled": false
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "staging": true
+    }
   },
   "functions": {
-    "api/backend.mjs": { "maxDuration": 300 },
+    "api/backend.mjs": {
+      "maxDuration": 300
+    },
     "api/jobs.mjs": {
       "maxDuration": 300,
-      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "bonde-jobs" }]
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "bonde-jobs"
+        }
+      ]
     }
   },
   "headers": [
@@ -34,5 +47,8 @@
       "source": "/api/:__bondeRoute*",
       "destination": "/api/backend"
     }
-  ]
+  ],
+  "installCommand": "pnpm install --frozen-lockfile --prod=false",
+  "ignoreCommand": "node scripts/vercel-ignore.mjs",
+  "fluid": true
 }
