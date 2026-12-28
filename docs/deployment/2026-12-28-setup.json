@@ -1,5 +1,5 @@
 {
-  "status": "awaiting_domain_handoff",
+  "status": "awaiting_dns_verification",
   "date": "2026-12-28",
   "decisions": {
     "main": "pre-release sandbox; shared staging Supabase explicitly approved",
@@ -108,5 +108,18 @@
     "mobile signing and distribution",
     "signing/Apple identity verification",
     "provider/native acceptance requiring unavailable disposable accounts"
-  ]
+  ],
+  "source_cli_checkpoint": {
+    "scope": "pappy7",
+    "role": "OWNER",
+    "verified_old_project_domains": 7,
+    "atomic_staging_move": "rejected: 404 Project not found; original assignment intact",
+    "dns_verification_records_prepared": 7,
+    "preserve_apex_redirect": {
+      "domain": "usebonde.com",
+      "to": "www.usebonde.com",
+      "status": 308
+    },
+    "next": "user adds TXT records, then CLI returns to Bonde for verification"
+  }
 }

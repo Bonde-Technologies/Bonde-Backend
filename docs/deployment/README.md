@@ -62,3 +62,11 @@ Final audit/publishing-preference commits trigger normal native releases too; su
 ## Still deferred by instruction
 
 Mobile signing/store distribution, signing-fingerprint/Apple association verification, and provider/native acceptance requiring disposable test accounts remain deferred. No live payment, OTP, KYC submission or store release was performed. A future live-production launch requires separate production database/Auth and approved live-provider configuration rather than the current sandbox exception.
+
+## Source CLI handoff checkpoint
+
+The pappy7 CLI login was verified as an owner of `team_0jut92AALNiWfkGQhJHoALVQ`. The three original Bonde projects and all seven verified project-domain assignments were backed up. `usebonde.com` is not visible in that team’s apex-domain inventory. The atomic staging API move was rejected with `Project not found (404)` because the destination Bonde project is unavailable in this CLI scope; the original assignment remains intact and the live wishlist still returns 200. No old project or domain was deleted.
+
+The next route is DNS ownership verification: add the seven supplied Bonde TXT values alongside the existing `_vercel` records, preserving all routing, mail and nameserver settings. The workspace CSV is `outputs/bonde-namecheap-verification-records-2026-12-28.csv`. Then restore CLI access to the Bonde account to verify and assign its existing project domains. Preserve the original apex `usebonde.com` → `www.usebonde.com` HTTP 308 redirect during reassignment.
+
+This checkpoint is kept on the deployment work branch while the known healthy main/staging release commits remain unchanged until the ownership handoff is verified.
