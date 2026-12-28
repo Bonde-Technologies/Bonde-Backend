@@ -1,5 +1,5 @@
 {
-  "status": "awaiting_dns_verification",
+  "status": "domain_handoff_complete",
   "date": "2026-12-28",
   "decisions": {
     "main": "pre-release sandbox; shared staging Supabase explicitly approved",
@@ -46,10 +46,7 @@
     }
   ],
   "pending": [
-    "move and reassign the seven domains from pappy7",
-    "verify public endpoints after ownership handoff",
-    "verify current native queue activation and durable-job handoff",
-    "remove old projects only after successful handoff"
+    "optional old pappy7 project retirement after legacy durable work is drained or accounted for"
   ],
   "git_connections": "verified for all three Vercel projects",
   "environment_sync": {
@@ -62,12 +59,12 @@
     "retired_backend_records": 50,
     "scoped_release_automation": true
   },
-  "domains": "currently owned by pappy7; move only after candidate health verification",
+  "domains": "all seven verified on Bonde; main/staging aliases and apex 308 redirect confirmed",
   "retired_backend_cleanup": {
     "removed": 50,
     "approved": true
   },
-  "repository_publication": "main/staging histories uploaded for all four projects; latest original remote tips being reconciled",
+  "repository_publication": "Bonde canonical main/staging release histories published; pappycoder is manual-only",
   "validation": {
     "backend_local_gate": "passed: 1045 unit, 362 e2e, migration diff and build",
     "backend_tooling": 54,
@@ -121,5 +118,22 @@
       "status": 308
     },
     "next": "user adds TXT records, then CLI returns to Bonde for verification"
+  },
+  "checked_at_utc": "2026-12-28T11:04:00.030123+00:00",
+  "domain_handoff": {
+    "verified_domains": 7,
+    "public_routing_checks_passed": 33,
+    "staging_domain_exceptions": "all three explicitly approved and applied; generated preview hosts remain protected",
+    "queue_activation": {
+      "runs": [
+        52275709382,
+        52275833848
+      ],
+      "attempt": 2,
+      "result": "success; both scheduled true"
+    },
+    "wishlist": "live; all four fields unchanged",
+    "old_projects": "retained; legacy queue drain not asserted",
+    "queue_generation": "read-only Redis check matches intended main/staging deployment IDs"
   }
 }
