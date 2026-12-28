@@ -70,7 +70,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test scripts/env-vercel.test.mjs scripts/db-migration.test.mjs scripts/seed-queues.test.mjs scripts/sandbox-onboard.test.mjs scripts/flutterwave-otp-sandbox.test.mjs
+      - run: node --test scripts/env-vercel.test.mjs scripts/db-migration.test.mjs scripts/seed-queues.test.mjs scripts/sandbox-onboard.test.mjs scripts/flutterwave-otp-sandbox.test.mjs scripts/native-release.test.mjs
 
   lint:
     name: Lint
