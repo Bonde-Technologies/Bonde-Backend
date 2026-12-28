@@ -39,3 +39,7 @@ Run local checks and inspect public history before publishing new changes. Appli
 ## External validation
 
 Provider acceptance requiring disposable accounts remains deferred; no live payments, OTP/KYC submissions, push sends, store signing or app distribution are part of this rollout.
+
+## Backend staging retry
+
+The first two snapshots were rejected before build because the project still used its legacy 60-second function limit. Fluid Compute is now enabled in both tracked configuration and the existing project settings; the Hobby plan is unchanged. Vercel explicitly requires a fresh commit for these rejected snapshots. Native GitHub deployment records are now enabled for all three projects so deployment-status automation can run; repository-dispatch events remain disabled.

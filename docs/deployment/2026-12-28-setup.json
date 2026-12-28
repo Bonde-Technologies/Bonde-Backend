@@ -86,6 +86,12 @@
   "candidate_status": {
     "admin": "staging READY; /login 200",
     "web": "staging READY; / 200 and four approved form fields present",
-    "backend": "first staging candidate rejected for 300s duration under legacy 60s setting; Fluid Compute fix prepared"
+    "backend": "Old pre-build snapshots rejected 300s under legacy 60s settings. Project Fluid Compute is now enabled; Vercel requires a fresh Git commit rather than redeploying those rejected snapshots."
+  },
+  "platform_settings": {
+    "backend_fluid_compute": true,
+    "github_deployment_records": "enabled on Backend/Admin/Web",
+    "repository_dispatch_events": "left disabled",
+    "billing_plan": "Hobby unchanged"
   }
 }
