@@ -70,7 +70,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test scripts/env-vercel.test.mjs scripts/db-migration.test.mjs scripts/seed-queues.test.mjs scripts/sandbox-onboard.test.mjs scripts/flutterwave-otp-sandbox.test.mjs scripts/native-release.test.mjs
+      - run: node --test scripts/env-vercel.test.mjs scripts/db-migration.test.mjs scripts/seed-queues.test.mjs scripts/sandbox-onboard.test.mjs scripts/flutterwave-otp-sandbox.test.mjs scripts/native-release.test.mjs scripts/vercel-ignore.test.mjs
 
   lint:
     name: Lint
@@ -199,8 +199,7 @@ jobs:
 
   deploy:
     name: Deploy checked commit
-    # Manual Vercel releases remain the default. Enable only after CI credentials
-    # have verified access to this backend project.
+    # Native Vercel Git owns releases; keep this legacy external pipeline disabled.
     if: vars.VERCEL_AUTO_DEPLOY == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref_name == 'staging' || github.ref_name == 'main')
     needs: [check]
     runs-on: ubuntu-latest

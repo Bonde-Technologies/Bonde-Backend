@@ -11,8 +11,8 @@ export function buildNativeRelease(env, policy, run = spawnSync) {
       branch !== (target === 'production' ? 'main' : 'staging'))
     throw new Error('Native releases require main/production or staging/preview');
   if (env.VERCEL_PROJECT_ID !== policy.project.id ||
-      env.VERCEL_GIT_REPO_OWNER !== 'Bonde-Technologies' ||
-      env.VERCEL_GIT_REPO_SLUG !== 'Bonde-Backend')
+      env.VERCEL_GIT_REPO_OWNER?.toLowerCase() !== 'bonde-technologies' ||
+      env.VERCEL_GIT_REPO_SLUG?.toLowerCase() !== 'bonde-backend')
     throw new Error('Native release project or repository does not match');
   const retired = Object.keys(env).filter(key =>
     Object.hasOwn(retiredPaymentVariables, key) || /^(TERMII_|SAFE_?HAVEN_|PAYSTACK_)/.test(key));

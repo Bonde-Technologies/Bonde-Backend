@@ -48,5 +48,7 @@
       "destination": "/api/backend"
     }
   ],
-  "installCommand": "pnpm install --frozen-lockfile --prod=false"
+  "installCommand": "pnpm install --frozen-lockfile --prod=false",
+  "ignoreCommand": "node scripts/vercel-ignore.mjs",
+  "fluid": true
 }
