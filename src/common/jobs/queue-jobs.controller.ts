@@ -2,8 +2,11 @@ import {
   Controller,
   Body,
   Headers,
+  Header,
   HttpCode,
   Post,
+  Get,
+  ConflictException,
   UnauthorizedException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -20,14 +23,33 @@ export class QueueJobsController {
     private readonly config: ConfigService<AppConfig, true>,
     private readonly jobs: QueueJobs,
   ) {}
+  private authorize(authorization?: string) {
+    const token = this.config.get('finance').jobToken;
+    if (!token || !secretMatches(authorization, `Bearer ${token}`))
+      throw new UnauthorizedException();
+  }
+
+  @Get('release')
+  @Public()
+  @Header('Cache-Control', 'no-store')
+  release(@Headers('authorization') authorization?: string) {
+    this.authorize(authorization);
+    const { generation, commitSha } = this.config.get('jobs');
+    if (!generation || !commitSha) throw new ServiceUnavailableException('Release is unavailable');
+    return { deploymentId: generation.deploymentId, commitSha };
+  }
+
   @Post('seed')
   @Public()
   @HttpCode(200)
   async seed(@Body() input: SeedJobsDto, @Headers('authorization') authorization?: string) {
-    const token = this.config.get('finance').jobToken;
-    if (!token || !secretMatches(authorization, `Bearer ${token}`))
-      throw new UnauthorizedException();
+    this.authorize(authorization);
     if (!this.jobs.enabled) throw new ServiceUnavailableException('Queue job mode is disabled');
+    if (
+      input?.deploymentId &&
+      input.deploymentId !== this.config.get('jobs').generation?.deploymentId
+    )
+      throw new ConflictException('Release changed; retry on the current API version');
     await this.jobs.seed(input?.kinds);
     return { scheduled: true };
   }

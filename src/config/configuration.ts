@@ -9,7 +9,12 @@ import { queueGeneration, type QueueGeneration } from '../common/jobs/queue-gene
  * feature modules never touch raw `process.env` directly.
  */
 export interface AppConfig {
-  jobs: { mode: 'polling' | 'queue'; region: string; generation?: QueueGeneration };
+  jobs: {
+    mode: 'polling' | 'queue';
+    region: string;
+    generation?: QueueGeneration;
+    commitSha?: string;
+  };
   aiMonitoring: { enabled: boolean };
   kpi: { showAiUsage: boolean; showFinancialEfficiency: boolean };
   shopping: {
@@ -101,6 +106,7 @@ export default (): AppConfig => ({
     mode: JOB_MODE,
     region: QUEUE_REGION,
     generation: queueGeneration(process.env),
+    commitSha: process.env.VERCEL_GIT_COMMIT_SHA,
   },
   aiMonitoring: { enabled: true },
   kpi: {
