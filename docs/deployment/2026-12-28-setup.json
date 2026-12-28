@@ -45,9 +45,7 @@
       "vercel_team_id": ""
     }
   ],
-  "pending": [
-    "optional old pappy7 project retirement after legacy durable work is drained or accounted for"
-  ],
+  "pending": [],
   "git_connections": "verified for all three Vercel projects",
   "environment_sync": {
     "backend": 85,
@@ -133,7 +131,15 @@
       "result": "success; both scheduled true"
     },
     "wishlist": "live; all four fields unchanged",
-    "old_projects": "retained; legacy queue drain not asserted",
+    "old_projects": "deleted per user report; legacy queue drain not established",
     "queue_generation": "read-only Redis check matches intended main/staging deployment IDs"
+  },
+  "post_source_deletion": {
+    "date": "2026-12-28",
+    "source_projects": "deleted per user report",
+    "ready_deployments": 6,
+    "http_checks_passed": 9,
+    "queue_generations_match": true,
+    "legacy_pending_work": "not established before deletion"
   }
 }

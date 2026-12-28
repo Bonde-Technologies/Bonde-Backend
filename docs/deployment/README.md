@@ -60,7 +60,7 @@ Final audit/publishing-preference commits trigger normal native releases too; su
 - [x] Complete 33 read-only HTTP routing checks: all eight approved app-link fallback paths in each website environment; unsupported app paths and unsigned association files remain 404; unauthenticated machine-release endpoints remain 401; generated preview hosts remain protected. Privacy and Terms pages return 200. No signup, contact, payment, OTP or KYC submission was used as a test.
 - [x] Rerun both trusted native-release activation jobs against the now-published domains. [Run 52275709382](https://github.com/Bonde-Technologies/Bonde-Backend/actions/runs/52275709382) and [run 52275833848](https://github.com/Bonde-Technologies/Bonde-Backend/actions/runs/52275833848) succeeded on attempt 2; both logged `{ scheduled: true }`, rather than skipping the event.
 - [x] Read back both Bonde Redis queue-generation keys and confirm they select the intended main/staging deployment IDs after activation. This is a read-only release-ownership check, not proof that legacy queues are empty.
-- [x] Leave old pappy7 projects intact. Their removal is a separate cleanup after legacy durable work is drained or accounted for; this handoff does not assert that old queues have drained. No nameserver, mail or routing record was edited by this agent.
+- [x] At handoff, old pappy7 projects were left intact. The user subsequently reported deleting them; see the post-deletion check below. Legacy queue drain was not established. No nameserver, mail or routing record was edited by this agent.
 
 Workspace evidence: `outputs/bonde-domain-handoff-current-proof.json`, `outputs/bonde-staging-domain-access-2026-12-28.json`, `outputs/bonde-public-domain-smoke-2026-12-28.json`, `outputs/bonde-domain-routing-checks-2026-12-28.json`, and `outputs/bonde-published-release-identity-2026-12-28.json`. These are selected non-secret observations, not credential exports. Deployment manifests and approved form source were not changed.
 
@@ -75,3 +75,9 @@ The pappy7 CLI login was verified as an owner of `team_0jut92AALNiWfkGQhJHoALVQ`
 The next route is DNS ownership verification: add the seven supplied Bonde TXT values alongside the existing `_vercel` records, preserving all routing, mail and nameserver settings. The workspace CSV is `outputs/bonde-namecheap-verification-records-2026-12-28.csv`. Then restore CLI access to the Bonde account to verify and assign its existing project domains. Preserve the original apex `usebonde.com` → `www.usebonde.com` HTTP 308 redirect during reassignment.
 
 Audit-only updates remain on `chore/bonde-deployment-setup`; the verified main/staging application release commits remain unchanged. Canonical publishing is Bonde only.
+
+## Post-deletion verification — 28 December 2026
+
+The user reported deleting the old pappy7 projects. Fresh read-only checks confirm all six Bonde releases remain READY. All nine HTTP checks passed: both API health endpoints report database and Redis up; both Admin login pages load; both website domains retain all four approved wishlist fields; both website API proxies are healthy; the apex redirect remains HTTP 308 to www. Both authenticated published release identities match the active Bonde Redis queue-generation deployment IDs. No application release or environment setting was changed.
+
+These observations confirm current Bonde availability and release ownership. They do not establish whether unfinished work existed in the deleted projects or whether all historical jobs completed. Main remains pre-release sandbox; mobile signing and distribution remain deferred. Selected evidence is in the three workspace `outputs/bonde-post-pappy7-deletion-*-2026-12-28.json` files.
