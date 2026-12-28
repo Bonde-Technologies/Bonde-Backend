@@ -1,45 +1,64 @@
-# Bonde deployment setup — 28 December 2026
+# Bonde deployment handoff — 28 December 2026
 
-This checklist supersedes the older manual-only deployment instructions while this rollout is in progress. It does not claim a live-production launch.
+This is the single cross-project rollout checklist. Backend, Admin and Web have native Bonde Vercel deployments for `main` and `staging`. Main remains the explicitly approved **pre-release sandbox**, not a live financial-production launch. The domains still require handoff from pappy7.
 
-## Approved configuration
+## Publishing and repository ownership
 
-- Preserve the `pappycoder` repositories; publish `main` and `staging` copies under `Bonde-Technologies` as public repositories.
-- Use the existing Bonde Vercel projects. `main` is Production and `staging` is Preview; other branches do not deploy automatically.
-- Main remains a pre-release sandbox. Its explicit sandbox exception and shared Supabase with staging are approved. Signing and mobile distribution remain deferred.
-- Web retains its build-time `NEXT_PUBLIC_SITE_MODE` switch, set to `waitlist`, and the approved form remains unchanged. Preview canonical URLs use the staging domain.
-- GitHub Actions in the original account was suspended. Public Bonde Web/Admin checks have now executed successfully. Their legacy Actions deployment jobs remain disabled, avoiding duplicate native Git releases.
-- Backend builds validate project, repository, branch and settings before compiling; only successful compilation can apply committed migrations. Migrations are not automatically rolled back after a later packaging or health failure.
-- Backend queue activation uses the trusted Vercel GitHub deployment-success event, current branch SHA, healthy fixed public API host, authenticated release identity, and a deployment-bound seed. Event URLs never receive job credentials. Two existing job tokens are stored only as encrypted GitHub secrets with the user's explicit approval.
+- The four public `Bonde-Technologies/Bonde-*` repositories are the canonical publishing sources.
+- In each workspace repository, `origin` and the GitHub CLI default point to Bonde-Technologies. Normal pushes publish to Bonde only. The `bonde` remote is retained as an alias.
+- The separate `pappycoder` remote preserves the original repository for explicit manual pushes. There is no dual push or automatic replication back to pappycoder. The last synchronized original history remains intact.
+- GitHub Actions is disabled at repository level for all four pappycoder originals. Existing active runs are inventoried/cancelled; Bonde Actions remains enabled.
+- The obsolete `VERCEL_AUTO_DEPLOY` Actions deployment job is explicitly disabled in Backend/Admin/Web on both owners. Native Vercel Git is the publisher; the scoped Backend queue-activation workflow remains separate.
+- When cloning elsewhere, configure `origin` to the Bonde repository and add the original as `pappycoder` only if manual backup pushes are wanted. Local remote settings are not transported by a Git clone.
 
-## Release checklist
+## Completed configuration
 
-- [x] Create public organization copies and review main/staging history scan findings.
-- [x] Connect Backend, Admin and Web Vercel projects to their Bonde repositories; Production branch is `main`.
-- [x] Correct stale local project/team references and validate all four manifests.
-- [x] Retain mobile public staging/main API configuration and defer signing/distribution.
-- [x] Sync all remote application environments (Backend: 85; Admin: 4; Web: 16 scoped records).
-- [x] Remove the approved 50 retired backend records after replacement values are synced.
-- [x] Configure both encrypted release-activation tokens and Mobile staging/main build environments.
-- [x] Complete local backend check (1,045 unit + 362 e2e), 54 backend tooling tests, two release-controller tests, Web builds in both modes, and 34 Web HTTP routing tests. Admin lint/type/environment checks pass; its local build hit Google Fonts connectivity, while its public CI build passes.
-- [x] Scan new deployment commits and open staging PRs in all four public repositories.
-- [ ] Merge reviewed configuration to staging/main and synchronize both remotes.
-- [x] Remove obsolete project ignored-build gates; native Git staging deployments are triggered.
-- [ ] Verify the final source guard and healthy candidate deployments. Original pappycoder sources must be skipped by Vercel.
-- [ ] Verify Backend Fluid Compute supports the existing 300-second consumer (first candidate was rejected under the old 60-second setting).
-- [ ] Move the existing domains from the pappy7 Vercel account only after the Bonde candidate deployments pass checks; keep the old projects serving traffic until handoff. Verify staging/main health and the unchanged live wishlist after the move.
-- [ ] Verify automatic queue activation on the published backend release.
+- [x] Preserve originals and publish reviewed main/staging histories under the public Bonde organization.
+- [x] Review credential-scanner findings before publishing. Findings were fixtures, documentation, audit digests/viewport labels and public Firebase client configuration; no unresolved credential finding remained. No populated env manifest or signing container was published.
+- [x] Link the existing Backend/Admin/Web projects to the correct Bonde repositories; production branch is `main`, Preview branch is `staging`.
+- [x] Correct stale local project/team references. Only the configured Bonde source and main/staging environment pair may build; original pappycoder pushes are skipped by Vercel.
+- [x] Sync and verify all nonempty scoped settings: Backend 85, Admin 4, Web 16. Empty settings never delete remote values. Preserve encryption/auth credentials and the approved sandbox exception/shared staging Supabase.
+- [x] Remove the explicitly approved 50 retired backend records across 25 names. Current startup-forbidden names are absent from the Bonde project.
+- [x] Keep the approved wishlist form unchanged and hosted `NEXT_PUBLIC_SITE_MODE=waitlist`. Keep the existing landing-mode switch. Scope Preview canonical URL to `https://staging.usebonde.com`.
+- [x] Configure Mobile's public staging/main API settings and restricted GitHub build environments. No Mobile Vercel project, production signing or store distribution is enabled.
+- [x] Keep locked dependency installs including compiler dependencies. Validate Backend source/project/branch/environment before building, then apply only committed Prisma migrations after successful compilation. Never reset/seed application data as a build step.
+- [x] Enable Backend Fluid Compute in tracked configuration and the existing Hobby project, preserving the 300-second function limits without a plan upgrade. The two initial pre-build snapshots hit the legacy 60-second limit; a fresh native commit succeeded after project enablement.
+- [x] Enable native GitHub deployment records and commit statuses. Actual Vercel Preview records identify `vercel[bot]` and the deployed SHA. Repository-dispatch events remain disabled.
+- [x] Configure the approved two existing job tokens as encrypted GitHub secrets for scoped release activation. Never store a Vercel account token in this workflow.
+- [x] Promote setup through staging to main in all four Bonde repositories. Originals were synchronized before the later Bonde-only publishing preference; subsequent audit updates publish only to Bonde.
+- [x] Verify protected Bonde main candidates: Backend health returns 200 with database/Redis up; Admin login returns 200; Web returns 200 with the approved four-field waitlist form.
+- [x] Verify the Backend machine-authenticated release identity matches its owned deployment and commit in both environments.
 
-## Keeping both GitHub copies current
+## Verification evidence
 
-`origin` remains the original `pappycoder` repository. `bonde` is the public organization repository and the Vercel deployment source. Publish reviewed `main` and `staging` refs to both remotes. This is not a background GitHub-to-GitHub mirror: edits made through one GitHub website do not automatically copy to the other. Never use force pushes or mirror-prune to synchronize the copies.
+- Backend local quality gate: 1,045 unit tests, 362 DB-backed e2e tests, migration/schema comparison and build passed. Two new release-controller authorization/race tests also passed.
+- Backend tooling: 54 tests passed, including native build/migration ordering, source restrictions and deployment-bound activation.
+- Admin and Web tooling: 17 tests each passed; Mobile tooling: 16 passed. Lint and TypeScript checks passed.
+- Web production builds passed in both modes. All 34 HTTP boundary/app-link tests passed against isolated production servers. The approved form and shared-input SHA-256 baselines match unchanged source files.
+- Admin's public CI/native builds passed. Its local build encountered Google Fonts connectivity, without requiring a font/UI change.
+- The first staging activation preceded the main helper's bootstrap promotion and failed because the helper did not yet exist on main. Main now contains the helper. Full queue activation is still gated on public-domain ownership and published-release identity; do not treat a deployment being READY as queue acceptance.
+- GitHub quality runs may remain queued; local checks and successful native build/health evidence were used under the authorized CI bypass. No claim is made that every GitHub run is green.
 
-Run local checks and inspect public history before publishing new changes. Application credentials stay in private `.env.vercel.json` files, Vercel environment settings, or encrypted GitHub secrets; they must not enter commits or build artifacts.
+Observed healthy candidates before the final audit-only commit (deployment URLs retain Vercel protection):
 
-## External validation
+| App | Main sandbox | Staging |
+| --- | --- | --- |
+| Backend | https://bonde-backend-3qjc2kawf-bonde.vercel.app | https://bonde-backend-zkpzseh97-bonde.vercel.app |
+| Admin | https://bonde-admin-ak0f1q2iy-bonde.vercel.app | https://bonde-admin-3k092bzzd-bonde.vercel.app |
+| Web | https://bonde-nvtyxd4zh-bonde.vercel.app | https://bonde-ezwo38k9b-bonde.vercel.app |
 
-Provider acceptance requiring disposable accounts remains deferred; no live payments, OTP/KYC submissions, push sends, store signing or app distribution are part of this rollout.
+Final audit/publishing-preference commits trigger normal native releases too; subsequent smoke results are recorded in the workspace handoff report. Application UI and approved form source are unchanged by those documentation commits.
 
-## Backend staging retry
+## Remaining hosting handoff
 
-The first two snapshots were rejected before build because the project still used its legacy 60-second function limit. Fluid Compute is now enabled in both tracked configuration and the existing project settings; the Hobby plan is unchanged. Vercel explicitly requires a fresh commit for these rejected snapshots. Native GitHub deployment records are now enabled for all three projects so deployment-status automation can run; repository-dispatch events remain disabled.
+- [ ] Keep the pappy7 projects serving until the controlled move is ready. Move domain ownership using Vercel's [Move guidance](https://vercel.com/docs/domains/working-with-domains/transfer-your-domain), then reassign/verify the project domains in Bonde. Moving account ownership alone does not move every existing project-domain assignment.
+- [ ] Backend: `api.usebonde.com` → main; `staging-api.usebonde.com` → staging.
+- [ ] Admin: `admin.usebonde.com` → main; `staging-admin.usebonde.com` → staging.
+- [ ] Web: `www.usebonde.com` and `usebonde.com` → main; `staging.usebonde.com` → staging. Keep wishlist mode and the form unchanged.
+- [ ] Verify public HTTPS, API database/Redis health, Admin login, legal/app-link fallbacks and the live wishlist after reassignment. Existing Namecheap nameservers/mail records must be preserved; fallback TXT requirements are saved locally if Move cannot be used.
+- [ ] Verify/rerun the current trusted queue-activation workflow after the published domains return the matching new release identity. The helper checks the current branch SHA, health and deployment ID before seeding; a handoff race is rejected.
+- [ ] Verify the new queue handoff before removing the old pappy7 projects, so pending durable work is not abandoned.
+
+## Still deferred by instruction
+
+Mobile signing/store distribution, signing-fingerprint/Apple association verification, and provider/native acceptance requiring disposable test accounts remain deferred. No live payment, OTP, KYC submission or store release was performed. A future live-production launch requires separate production database/Auth and approved live-provider configuration rather than the current sandbox exception.

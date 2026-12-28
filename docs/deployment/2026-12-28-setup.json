@@ -1,5 +1,5 @@
 {
-  "status": "verification_in_progress",
+  "status": "awaiting_domain_handoff",
   "date": "2026-12-28",
   "decisions": {
     "main": "pre-release sandbox; shared staging Supabase explicitly approved",
@@ -46,9 +46,10 @@
     }
   ],
   "pending": [
-    "complete checks and deployment validation",
-    "verify custom domains without interrupting existing live routing",
-    "verify post-deployment queue activation"
+    "move and reassign the seven domains from pappy7",
+    "verify public endpoints after ownership handoff",
+    "verify current native queue activation and durable-job handoff",
+    "remove old projects only after successful handoff"
   ],
   "git_connections": "verified for all three Vercel projects",
   "environment_sync": {
@@ -81,17 +82,31 @@
       "web": 17,
       "mobile": 16
     },
-    "admin_local_build": "blocked by Google Fonts connectivity; public CI build passed"
+    "admin_local_build": "blocked by Google Fonts connectivity; public CI build passed",
+    "approved_form_source_unchanged": true
   },
   "candidate_status": {
-    "admin": "staging READY; /login 200",
-    "web": "staging READY; / 200 and four approved form fields present",
-    "backend": "Old pre-build snapshots rejected 300s under legacy 60s settings. Project Fluid Compute is now enabled; Vercel requires a fresh Git commit rather than redeploying those rejected snapshots."
+    "backend": "main/staging READY; database and Redis health 200; authenticated release identities match deployed commits",
+    "admin": "main/staging READY; main login 200",
+    "web": "main/staging READY; main wishlist 200 and approved form baselines unchanged"
   },
   "platform_settings": {
     "backend_fluid_compute": true,
     "github_deployment_records": "enabled on Backend/Admin/Web",
     "repository_dispatch_events": "left disabled",
     "billing_plan": "Hobby unchanged"
-  }
+  },
+  "publishing": {
+    "canonical_owner": "Bonde-Technologies",
+    "default_remote": "origin",
+    "default_push": "Bonde only",
+    "manual_original_remote": "pappycoder",
+    "automatic_replication_to_original": false,
+    "original_actions": "disabled on all four repositories"
+  },
+  "deferred": [
+    "mobile signing and distribution",
+    "signing/Apple identity verification",
+    "provider/native acceptance requiring unavailable disposable accounts"
+  ]
 }
