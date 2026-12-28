@@ -47,5 +47,6 @@
       "source": "/api/:__bondeRoute*",
       "destination": "/api/backend"
     }
-  ]
+  ],
+  "installCommand": "pnpm install --frozen-lockfile --prod=false"
 }
