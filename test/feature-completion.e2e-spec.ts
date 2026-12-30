@@ -67,7 +67,7 @@ describe('Flutterwave bank-transfer payments, annual allowances and private chat
       },
     });
     vi.spyOn(provider, 'verify').mockResolvedValue({
-      id: 'flutterwave:legacy-pack',
+      id: 'flutterwave:9009',
       reference: `bonde-billing-${id}`,
       amount: checkoutQuote('6000.00').totalToSend,
       settledAmount: '6000.00',
