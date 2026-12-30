@@ -197,7 +197,12 @@ function makeService(
   } as unknown as TwoFactorService;
 
   // The real provisioning transaction runs against the in-memory prisma mock.
-  const provisioning = new UserProvisioningService(prisma as never);
+  const provisioning = new UserProvisioningService(
+    prisma as never,
+    {
+      initialize: vi.fn(async () => undefined),
+    } as never,
+  );
 
   const service = new AuthService(
     prisma as never,

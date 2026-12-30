@@ -13,10 +13,11 @@ import { SUPABASE_AUTH_BODY, SupabaseAuthClient } from './supabase/supabase-auth
 import { OtpModule } from '../otp/otp.module.js';
 import { AuditLogModule } from '../audit/audit-log.module.js';
 import { RedisModule } from '../../common/redis/redis.module.js';
+import { AiCreditsModule } from '../billing/ai-credits.module.js';
 import type { AppConfig } from '../../config/configuration.js';
 
 @Module({
-  imports: [OtpModule, AuditLogModule, RedisModule],
+  imports: [OtpModule, AuditLogModule, RedisModule, AiCreditsModule],
   controllers: [AuthController, AuthSessionsController],
   providers: [
     {
