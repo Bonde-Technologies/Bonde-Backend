@@ -3,6 +3,7 @@ import { AccountType, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { generateLuhnAccountNumber } from '../../accounts/account-number.js';
+import { AiCreditsService } from '../../billing/ai-credits.service.js';
 
 export interface ProvisionedAccount {
   accountId: string;
@@ -12,13 +13,16 @@ export interface ProvisionedAccount {
 
 /**
  * Idempotent account provisioning: flips the profile to verified and, the first
- * time it sees a user, opens their single checking account + wallet in one
- * transaction. Shared by email verification (auth) and invite acceptance, so a
- * user can never end up verified-but-unprovisioned or vice versa.
+ * time it sees a user, opens their single checking account + wallet and grants
+ * the welcome AI allowance in one transaction. Shared by email verification
+ * (auth) and invite acceptance; retries never refill consumed credits.
  */
 @Injectable()
 export class UserProvisioningService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly credits: AiCreditsService,
+  ) {}
 
   async provision(userId: string): Promise<ProvisionedAccount | undefined> {
     try {
@@ -27,6 +31,11 @@ export class UserProvisioningService {
           where: { id: userId },
           data: { emailVerified: true },
         });
+
+        // The profile update holds the same owner lock as billing/chat. Grant
+        // the one-time welcome allowance before signup completes, including
+        // recovery for an existing account without its credit ledger.
+        await this.credits.initialize(tx, userId);
 
         const existing = await tx.account.findUnique({
           where: { userId },

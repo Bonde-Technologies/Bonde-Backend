@@ -230,6 +230,14 @@ describe('Auth endpoints (e2e)', () => {
     const profile = await ctx.prisma.profile.findUnique({ where: { email: EMAIL } });
     expect(profile?.emailVerified).toBe(true);
 
+    // Registration is complete: the allowance exists before billing/chat reads.
+    expect(
+      await ctx.prisma.aiCreditAccount.findUnique({ where: { userId: profile!.id } }),
+    ).toMatchObject({ welcomeRemaining: 10, ledgerInitialized: true });
+    expect(
+      await ctx.prisma.aiCreditGrant.count({ where: { userId: profile!.id, source: 'WELCOME' } }),
+    ).toBe(1);
+
     const accountAfter = await ctx.prisma.account.findUnique({ where: { userId: profile!.id } });
     expect(accountAfter).not.toBeNull();
     expect(sentMails).toHaveLength(1);

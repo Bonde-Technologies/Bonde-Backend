@@ -83,7 +83,12 @@ function makeHarness() {
     provider as never,
     mail as never,
     audit as never,
-    new UserProvisioningService(prisma as never),
+    new UserProvisioningService(
+      prisma as never,
+      {
+        initialize: vi.fn(async () => undefined),
+      } as never,
+    ),
     config as never,
   );
 
