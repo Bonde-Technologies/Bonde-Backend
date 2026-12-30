@@ -43,7 +43,7 @@ The pricing changes are merged through staging to main on Bonde-Technologies and
 - [x] Confirm unauthenticated billing-catalog and finance-capability requests remain HTTP 401. No customer session was supplied: the live-price evidence is release/source verification paired with the complete CI API tests, not a live signed-in catalog or checkout test. No purchase, passcode change or customer-balance repair was performed.
 - [x] Seven linked-site checks passed: both website domains retain the four approved wishlist fields, both API proxies are healthy, both Admin login pages load, and the apex remains an HTTP 308 redirect to www.
 
-The automatic post-push CI runs (staging `52739304219`, main `52739677031`) were still queued/running at release verification and are not claimed complete here. The entire application/test tree is unchanged from the successful full pricing gate linked above; the promoted tip adds audit documentation only.
+Both automatic post-push full CI gates also completed successfully on the exact deployed commit: staging [52739304219](https://github.com/Bonde-Technologies/Bonde-Backend/actions/runs/52739304219), main [52739677031](https://github.com/Bonde-Technologies/Bonde-Backend/actions/runs/52739677031). Every required check passed. The application/test tree is unchanged from the original successful pricing gate; the promoted tip adds its final audit documentation only.
 
 Main retains the approved pre-release sandbox configuration. No environment settings or provider modes were changed. Bonde remains the default publishing destination; no pappycoder push was made. Final audit-only evidence remains on the existing work branches so the verified application release SHAs are unchanged.
 
