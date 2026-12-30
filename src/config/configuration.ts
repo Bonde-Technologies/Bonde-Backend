@@ -149,7 +149,7 @@ export default (): AppConfig => ({
     usdFundingSourceId: process.env.SUDO_USD_CARD_FUNDING_SOURCE_ID ?? '',
     ngnSettlementId: process.env.SUDO_NGN_SETTLEMENT_ACCOUNT_ID ?? '',
     usdSettlementId: process.env.SUDO_USD_SETTLEMENT_ACCOUNT_ID ?? '',
-    ngnIssueFee: '1000.00',
+    ngnIssueFee: '500.00',
     usdIssueFee: process.env.SUDO_USD_CARD_ISSUANCE_FEE ?? '0.00',
     jobToken: process.env.BONDE_JOBS_AUTH_TOKEN ?? '',
   },

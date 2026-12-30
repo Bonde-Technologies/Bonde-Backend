@@ -50,7 +50,7 @@ export function bootFinanceE2EApp(options: BootE2EOptions = {}) {
     ],
   }).then((ctx) => {
     // Most financial-boundary fixtures isolate other operations from issuance
-    // pricing. Dedicated product-pricing cases restore the real 1000 NGN fee.
+    // pricing. Dedicated product-pricing cases restore the real 500 NGN fee.
     ctx.app.get(ConfigService).get('finance').ngnIssueFee = '0.00';
     return ctx;
   });

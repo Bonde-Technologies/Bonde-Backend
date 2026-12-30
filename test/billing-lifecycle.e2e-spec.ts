@@ -72,11 +72,11 @@ describe('database-backed subscription lifecycle and interrupted checkout recove
       .post('/billing/orders')
       .send({ productId: 'premium-monthly', paymentMethod: 'WALLET', idempotencyKey: randomUUID() })
       .expect(400);
-    await confirm((await order('pack-70')).id);
+    await confirm((await order('pack-30')).id);
     const paid = await order();
     const receipts = await Promise.all([confirm(paid.id), confirm(paid.id)]);
     expect(receipts.map((r) => r.status)).toEqual(['SUCCESS', 'SUCCESS']);
-    expect(await balance()).toBe('187000.00');
+    expect(await balance()).toBe('195000.00');
     expect(
       await ctx.prisma.financeJournal.count({ where: { reference: `billing:${paid.id}` } }),
     ).toBe(1);
@@ -89,15 +89,15 @@ describe('database-backed subscription lifecycle and interrupted checkout recove
       activeCardLimit: 15,
       cancelAtPeriodEnd: false,
     });
-    expect(active.credits).toMatchObject({ plan: 100, purchased: 70 });
+    expect(active.credits).toMatchObject({ plan: 20, purchased: 30 });
     await ctx.http.post('/billing/cancel-subscription').expect(201);
     expect(await summary()).toMatchObject({ plan: 'PREMIUM', cancelAtPeriodEnd: true });
     vi.setSystemTime('2028-02-29T10:00:00.001Z');
     await ctx.app.get(BillingService).renewDue();
     const expired = await summary();
     expect(expired).toMatchObject({ plan: 'FREE', activeCardLimit: 3 });
-    expect(expired.credits).toMatchObject({ plan: 0, purchased: 70 });
-    expect(await balance()).toBe('187000.00');
+    expect(expired.credits).toMatchObject({ plan: 0, purchased: 30 });
+    expect(await balance()).toBe('195000.00');
   });
 
   it('renews a due wallet subscription once across competing workers at the leap-month boundary', async () => {
@@ -106,14 +106,14 @@ describe('database-backed subscription lifecycle and interrupted checkout recove
     const billing = ctx.app.get(BillingService);
     await Promise.all([billing.renewDue(), billing.renewDue()]);
     await billing.renewDue();
-    expect(await balance()).toBe('188000.00');
+    expect(await balance()).toBe('196000.00');
     expect(
       await ctx.prisma.billingOrder.count({ where: { kind: 'PREMIUM', status: 'SUCCESS' } }),
     ).toBe(2);
     expect(await ctx.prisma.aiCreditGrant.count({ where: { source: 'PLAN' } })).toBe(2);
     const active = await summary();
     expect(active).toMatchObject({ plan: 'PREMIUM', cancelAtPeriodEnd: false });
-    expect(active.credits).toMatchObject({ plan: 100 });
+    expect(active.credits).toMatchObject({ plan: 20 });
     expect(active.periodEnd).toBe('2028-03-29T10:00:00.001Z');
   });
 
@@ -130,13 +130,13 @@ describe('database-backed subscription lifecycle and interrupted checkout recove
             userId: SEED_USER_ID,
             currency: 'NGN',
             kind: 'WALLET',
-            amount: new Prisma.Decimal('-194000'),
+            amount: new Prisma.Decimal('-198000'),
           },
           {
             key: 'system:test:NGN',
             currency: 'NGN',
             kind: 'TEST',
-            amount: new Prisma.Decimal('194000'),
+            amount: new Prisma.Decimal('198000'),
           },
         ]),
     );
@@ -153,13 +153,13 @@ describe('database-backed subscription lifecycle and interrupted checkout recove
   it('releases annual monthly allowances once, preserves the original day and does not charge monthly', async () => {
     await confirm((await order('premium-annual')).id);
     await ctx.http.post('/billing/cancel-subscription').expect(201);
-    expect(await balance()).toBe('128000.00');
-    expect((await summary()).credits).toMatchObject({ plan: 100 });
+    expect(await balance()).toBe('176000.00');
+    expect((await summary()).credits).toMatchObject({ plan: 20 });
     vi.setSystemTime('2028-02-29T10:00:00.001Z');
     const billing = ctx.app.get(BillingService);
     await Promise.all([billing.renewDue(), billing.renewDue()]);
     expect((await summary()).credits).toMatchObject({
-      plan: 100,
+      plan: 20,
       periodEnd: '2028-03-31T10:00:00.000Z',
     });
     vi.setSystemTime('2028-03-31T10:00:00.001Z');
@@ -172,15 +172,15 @@ describe('database-backed subscription lifecycle and interrupted checkout recove
       periodEnd: '2029-01-31T10:00:00.000Z',
     });
     expect(active.credits).toMatchObject({
-      plan: 100,
+      plan: 20,
       periodEnd: '2028-04-30T10:00:00.000Z',
     });
     expect(await ctx.prisma.aiCreditGrant.count({ where: { source: 'PLAN' } })).toBe(3);
-    expect(await balance()).toBe('128000.00');
+    expect(await balance()).toBe('176000.00');
   });
 
   it('lets a definitively rejected checkout be retried without leaving an uncertain checkout claim', async () => {
-    const pending = await order('pack-50', 'BANK_TRANSFER');
+    const pending = await order('pack-20', 'BANK_TRANSFER');
     checkout.checkout.mockRejectedValueOnce(new ProviderError(true, 400));
     await ctx.http
       .post(`/billing/orders/${pending.id}/confirm`)
@@ -203,7 +203,7 @@ describe('database-backed subscription lifecycle and interrupted checkout recove
   });
 
   it('keeps uncertain checkout claimed, blocks cancellation/reissue, and recovers a late verified payment exactly once', async () => {
-    const pending = await order('pack-50', 'BANK_TRANSFER');
+    const pending = await order('pack-20', 'BANK_TRANSFER');
     checkout.checkout.mockRejectedValueOnce(new ProviderError(false, 0));
     await ctx.http
       .post(`/billing/orders/${pending.id}/confirm`)
@@ -223,8 +223,8 @@ describe('database-backed subscription lifecycle and interrupted checkout recove
     checkout.verify.mockResolvedValue({
       id: 'flutterwave:8812',
       reference: `bonde-billing-${pending.id}`,
-      amount: checkoutQuote('6000.00').totalToSend,
-      settledAmount: '6000.00',
+      amount: checkoutQuote('2000.00').totalToSend,
+      settledAmount: '2000.00',
       currency: 'NGN',
       successful: true,
     });
@@ -238,7 +238,7 @@ describe('database-backed subscription lifecycle and interrupted checkout recove
     expect(
       await ctx.prisma.financeJournal.count({ where: { reference: `billing:${pending.id}` } }),
     ).toBe(1);
-    expect((await summary()).credits).toMatchObject({ purchased: 50 });
+    expect((await summary()).credits).toMatchObject({ purchased: 20 });
     expect(await balance()).toBe('200000.00');
   });
 });

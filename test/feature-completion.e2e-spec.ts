@@ -51,6 +51,40 @@ describe('Flutterwave bank-transfer payments, annual allowances and private chat
     quotes.set(response.body.id, response.body.amount);
     return response.body.id as string;
   }
+  it('settles a previously opened retired pack using its original amount and credits', async () => {
+    const provider = ctx.app.get(FlutterwaveCheckout);
+    vi.spyOn(provider, 'enabled').mockReturnValue(true);
+    const id = await order('pack-20', 'BANK_TRANSFER');
+    // Snapshot an already-open checkout sold before the catalog change.
+    await ctx.prisma.billingOrder.update({
+      where: { id },
+      data: {
+        productId: 'pack-50',
+        amount: '6000.00',
+        credits: 50,
+        checkoutStartedAt: new Date(),
+        checkoutPricing: checkoutQuote('6000.00'),
+      },
+    });
+    vi.spyOn(provider, 'verify').mockResolvedValue({
+      id: 'flutterwave:legacy-pack',
+      reference: `bonde-billing-${id}`,
+      amount: checkoutQuote('6000.00').totalToSend,
+      settledAmount: '6000.00',
+      currency: 'NGN',
+      successful: true,
+    });
+    await ctx.http.post(`/billing/orders/${id}/reconcile`).send({}).expect(201);
+    await ctx.http.post(`/billing/orders/${id}/reconcile`).send({}).expect(201);
+    const saved = await ctx.prisma.billingOrder.findUniqueOrThrow({ where: { id } });
+    expect(saved.amount.toFixed(2)).toBe('6000.00');
+    expect(saved.credits).toBe(50);
+    expect(saved.status).toBe('SUCCESS');
+    expect((await ctx.http.get('/billing/summary').expect(200)).body.credits.purchased).toBe(50);
+    expect(await ctx.prisma.financeJournal.count({ where: { reference: `billing:${id}` } })).toBe(
+      1,
+    );
+  });
   it('verifies bank-transfer money exactly once across callback/reconcile races without debiting the wallet', async () => {
     const provider = ctx.app.get(FlutterwaveCheckout);
     vi.spyOn(provider, 'enabled').mockReturnValue(true);
@@ -71,8 +105,8 @@ describe('Flutterwave bank-transfer payments, annual allowances and private chat
     vi.spyOn(provider, 'verify').mockResolvedValue({
       id: 'flutterwave:9010',
       reference: `bonde-billing-${id}`,
-      amount: checkoutQuote('5000.00').totalToSend,
-      settledAmount: '5000.00',
+      amount: checkoutQuote('1000.00').totalToSend,
+      settledAmount: '1000.00',
       currency: 'NGN',
       successful: true,
     });
@@ -137,9 +171,9 @@ describe('Flutterwave bank-transfer payments, annual allowances and private chat
       .send({ passcode: '1234', acceptedPaymentAmount: quotes.get(id) })
       .expect(201);
     const paid = await ctx.prisma.billingOrder.findUniqueOrThrow({ where: { id } });
-    expect(paid.amount.toFixed(2)).toBe('72000.00');
+    expect(paid.amount.toFixed(2)).toBe('24000.00');
     expect(paid.periodEnd).toEqual(billingDate(paid.paidAt!, 12));
-    expect((await ctx.http.get('/billing/summary').expect(200)).body.credits.plan).toBe(100);
+    expect((await ctx.http.get('/billing/summary').expect(200)).body.credits.plan).toBe(20);
     const anchor = new Date();
     anchor.setUTCDate(1);
     anchor.setUTCMonth(anchor.getUTCMonth() - 2);
@@ -165,7 +199,7 @@ describe('Flutterwave bank-transfer payments, annual allowances and private chat
     expect((await ctx.http.get('/billing/summary').expect(200)).body).toMatchObject({
       plan: 'PREMIUM',
       cancelAtPeriodEnd: true,
-      credits: { plan: 100 },
+      credits: { plan: 20 },
     });
     expect(
       await ctx.prisma.aiCreditGrant.count({ where: { userId: SEED_USER_ID, source: 'PLAN' } }),
@@ -202,8 +236,8 @@ describe('Flutterwave bank-transfer payments, annual allowances and private chat
     vi.spyOn(provider, 'verify').mockResolvedValue({
       id: 'flutterwave:9013',
       reference: `bonde-billing-${external}`,
-      amount: checkoutQuote('72000.00').totalToSend,
-      settledAmount: '72000.00',
+      amount: checkoutQuote('24000.00').totalToSend,
+      settledAmount: '24000.00',
       currency: 'NGN',
       successful: true,
     });
@@ -212,7 +246,7 @@ describe('Flutterwave bank-transfer payments, annual allowances and private chat
       billingInterval: 'ANNUAL',
       renewalMethod: 'EXTERNAL_MANUAL',
       cancelAtPeriodEnd: true,
-      credits: { plan: 100 },
+      credits: { plan: 20 },
     });
   });
   it('rolls back a wallet subscription when its future allowance deadline cannot be published', async () => {

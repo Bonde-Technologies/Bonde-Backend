@@ -26,6 +26,42 @@ describe('Profile hub and billing (local database)', () => {
   afterEach(async () => {
     await ctx.close();
   });
+  it.each([
+    ['starter-10', '1000.00', 10],
+    ['pack-20', '2000.00', 20],
+    ['pack-30', '3000.00', 30],
+  ])(
+    'accepts the current %s price through the public order contract',
+    async (productId, amount, credits) => {
+      const response = await ctx.http
+        .post('/billing/orders')
+        .send({
+          idempotencyKey: randomUUID(),
+          productId,
+          paymentMethod: 'WALLET',
+        })
+        .expect(201);
+      expect(response.body).toMatchObject({ baseAmount: amount, amount, credits });
+      await ctx.http
+        .post(`/billing/orders/${response.body.id}/confirm`)
+        .send({ passcode: '1234' })
+        .expect(201);
+      expect((await ctx.http.get('/billing/summary').expect(200)).body.credits).toMatchObject({
+        welcome: 10,
+        purchased: credits,
+      });
+    },
+  );
+  it.each(['pack-50', 'pack-60', 'pack-70'])(
+    'rejects the retired %s at the HTTP boundary',
+    async (productId) => {
+      await ctx.http
+        .post('/billing/orders')
+        .send({ idempotencyKey: randomUUID(), productId, paymentMethod: 'WALLET' })
+        .expect(400);
+      expect(await ctx.prisma.billingOrder.count()).toBe(0);
+    },
+  );
   it('persists only allowed preferences and keeps them owner scoped', async () => {
     await ctx.http
       .patch('/profile/preferences')
@@ -119,9 +155,9 @@ describe('Profile hub and billing (local database)', () => {
   it('uses fixed catalog prices and serializes concurrent confirmations', async () => {
     const quote = await ctx.http
       .post('/billing/orders')
-      .send({ idempotencyKey: randomUUID(), productId: 'pack-50', paymentMethod: 'WALLET' })
+      .send({ idempotencyKey: randomUUID(), productId: 'pack-20', paymentMethod: 'WALLET' })
       .expect(201);
-    expect(quote.body.amount).toBe('6000.00');
+    expect(quote.body.amount).toBe('2000.00');
     const results = await Promise.all([
       ctx.http.post(`/billing/orders/${quote.body.id}/confirm`).send({ passcode: '1234' }),
       ctx.http.post(`/billing/orders/${quote.body.id}/confirm`).send({ passcode: '1234' }),
@@ -134,11 +170,11 @@ describe('Profile hub and billing (local database)', () => {
           where: { key: `wallet:${SEED_USER_ID}:NGN` },
         })
       ).balance.toFixed(2),
-    ).toBe('14000.00');
+    ).toBe('18000.00');
     expect(
       (await ctx.prisma.aiCreditAccount.findUniqueOrThrow({ where: { userId: SEED_USER_ID } }))
         .purchasedRemaining,
-    ).toBe(50);
+    ).toBe(20);
     expect(
       await ctx.prisma.billingOrder.count({ where: { userId: SEED_USER_ID, status: 'SUCCESS' } }),
     ).toBe(1);
@@ -146,7 +182,7 @@ describe('Profile hub and billing (local database)', () => {
   it('sells the smaller Premium offer and pauses a legacy renewal without reducing issued credits', async () => {
     expect((await ctx.http.get('/billing/catalog').expect(200)).body).toMatchObject({
       free: { welcomeCredits: 10 },
-      premium: { amount: '6000.00', credits: 100 },
+      premium: { amount: '2000.00', credits: 20 },
     });
     const order = await ctx.http
       .post('/billing/orders')
@@ -157,12 +193,12 @@ describe('Profile hub and billing (local database)', () => {
         recurringConsent: true,
       })
       .expect(201);
-    expect(order.body.credits).toBe(100);
+    expect(order.body.credits).toBe(20);
     await ctx.http
       .post(`/billing/orders/${order.body.id}/confirm`)
       .send({ passcode: '1234' })
       .expect(201);
-    expect((await ctx.http.get('/billing/summary').expect(200)).body.credits.plan).toBe(100);
+    expect((await ctx.http.get('/billing/summary').expect(200)).body.credits.plan).toBe(20);
     // Simulate an existing paid 8,000-credit period before the catalog change.
     await ctx.prisma.billingOrder.update({ where: { id: order.body.id }, data: { credits: 8000 } });
     await ctx.prisma.aiCreditGrant.updateMany({
@@ -195,7 +231,7 @@ describe('Profile hub and billing (local database)', () => {
           where: { key: `wallet:${SEED_USER_ID}:NGN` },
         })
       ).balance.toFixed(2),
-    ).toBe('14000.00');
+    ).toBe('18000.00');
   });
   it('rejects unpaid old Premium offers without taking wallet funds', async () => {
     const key = randomUUID();
@@ -234,14 +270,14 @@ describe('Profile hub and billing (local database)', () => {
       .post('/billing/orders')
       .send({
         idempotencyKey: randomUUID(),
-        productId: 'pack-50',
+        productId: 'pack-20',
         paymentMethod: 'WALLET',
         amount: '1.00',
       })
       .expect(400);
     const order = await ctx.http
       .post('/billing/orders')
-      .send({ idempotencyKey: randomUUID(), productId: 'pack-50', paymentMethod: 'WALLET' })
+      .send({ idempotencyKey: randomUUID(), productId: 'pack-20', paymentMethod: 'WALLET' })
       .expect(201);
     ctx.setPrincipal({ userId: SEED_OTHER_ID });
     await ctx.http.get(`/billing/orders/${order.body.id}`).expect(404);

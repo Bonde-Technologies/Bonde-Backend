@@ -193,12 +193,12 @@ describe('Flutterwave banking and Sudo issuing financial boundaries', () => {
       )?.balance.toFixed(2) ?? '0.00'
     );
   }
-  it('charges 1000 NGN total once for Verve issuance and rejects another network or a stale free quote', async () => {
+  it('charges 500 NGN total once for Verve issuance and rejects another network or a stale free quote', async () => {
     await ready();
     await ctx.http.post('/finance/identity/cardholder').send(legal).expect(201);
     const c = ctx.app.get(ConfigService).get('finance');
     Object.assign(c, {
-      ngnIssueFee: '1000.00',
+      ngnIssueFee: '500.00',
       ngnFundingSourceId: 'verve-source',
       ngnSettlementId: 'verve-treasury',
     });
@@ -210,7 +210,11 @@ describe('Flutterwave banking and Sudo issuing financial boundaries', () => {
       .expect(409);
     await ctx.http
       .post('/finance/quote')
-      .send({ kind: 'ISSUE', currency: 'NGN', brand: 'Visa', amount: '0.00', fee: '1000.00' })
+      .send({ kind: 'ISSUE', currency: 'NGN', brand: 'Verve', amount: '0.00', fee: '1000.00' })
+      .expect(409);
+    await ctx.http
+      .post('/finance/quote')
+      .send({ kind: 'ISSUE', currency: 'NGN', brand: 'Visa', amount: '0.00', fee: '500.00' })
       .expect(400);
     sudo.call.mockImplementation(async (path) => {
       if (path === '/fundingsources/verve-source')
@@ -234,16 +238,12 @@ describe('Flutterwave banking and Sudo issuing financial boundaries', () => {
       throw new Error('Unexpected fake issuer endpoint');
     });
     const key = randomUUID();
-    const first = await executeFinance(ctx, { kind: 'ISSUE', brand: 'Verve', fee: '1000.00' }, key);
+    const first = await executeFinance(ctx, { kind: 'ISSUE', brand: 'Verve', fee: '500.00' }, key);
     expect(first.status).toBe(201);
-    const replay = await executeFinance(
-      ctx,
-      { kind: 'ISSUE', brand: 'Verve', fee: '1000.00' },
-      key,
-    );
+    const replay = await executeFinance(ctx, { kind: 'ISSUE', brand: 'Verve', fee: '500.00' }, key);
     expect(replay.body.id).toBe(first.body.id);
     await ctx.app.get(FinanceWorker).process(first.body.id);
-    expect(await wallet()).toBe('1000.00');
+    expect(await wallet()).toBe('1500.00');
     expect(
       (await ctx.prisma.financeOperation.findUniqueOrThrow({ where: { id: first.body.id } }))
         .status,
@@ -252,7 +252,7 @@ describe('Flutterwave banking and Sudo issuing financial boundaries', () => {
     const receipt = await ctx.prisma.transaction.findUniqueOrThrow({
       where: { id: first.body.id },
     });
-    expect(receipt.amount.toFixed(2)).toBe('1000.00');
+    expect(receipt.amount.toFixed(2)).toBe('500.00');
     expect(receipt.status).toBe('SUCCESS');
     expect(
       await ctx.prisma.financeJournal.count({ where: { reference: `issue:${first.body.id}` } }),
@@ -773,7 +773,7 @@ describe('Flutterwave banking and Sudo issuing financial boundaries', () => {
       tx_ref: `bonde-billing-${id}`,
       amount: Number(response.body.amount),
       charged_amount: Number(response.body.amount),
-      amount_settled: 5000,
+      amount_settled: 1000,
       channel: 'bank_transfer',
     };
     return id;
@@ -782,7 +782,7 @@ describe('Flutterwave banking and Sudo issuing financial boundaries', () => {
     const id = await checkoutOrder();
     await ctx.http
       .post(`/billing/orders/${id}/confirm`)
-      .send({ passcode: '1234', acceptedPaymentAmount: checkoutQuote('5000.00').totalToSend })
+      .send({ passcode: '1234', acceptedPaymentAmount: checkoutQuote('1000.00').totalToSend })
       .expect(201);
     expect(call.mock.calls.filter((args: unknown[]) => args[0] === '/payments')).toHaveLength(1);
   });
@@ -813,8 +813,8 @@ describe('Flutterwave banking and Sudo issuing financial boundaries', () => {
         idempotencyKey: randomUUID(),
       })
       .expect(201);
-    expect(response.body.baseAmount).toBe('5000.00');
-    expect(response.body.amount).toBe(checkoutQuote('5000.00').totalToSend);
+    expect(response.body.baseAmount).toBe('1000.00');
+    expect(response.body.amount).toBe(checkoutQuote('1000.00').totalToSend);
     await ctx.http
       .post(`/billing/orders/${response.body.id}/confirm`)
       .send({ passcode: '1234' })
@@ -823,7 +823,7 @@ describe('Flutterwave banking and Sudo issuing financial boundaries', () => {
   });
   it('does not grant a priced hosted purchase when its settled net is below product value', async () => {
     const id = await checkoutOrder();
-    payment.amount_settled = 4999.99;
+    payment.amount_settled = 999.99;
     await ctx.http.post(`/billing/orders/${id}/reconcile`).send({}).expect(409);
     expect(await ctx.prisma.financeJournal.count({ where: { reference: `billing:${id}` } })).toBe(
       0,
@@ -831,10 +831,10 @@ describe('Flutterwave banking and Sudo issuing financial boundaries', () => {
   });
   it('reconciles a later hosted checkout fee deduction once without changing wallet or credits', async () => {
     const id = await checkoutOrder();
-    payment.amount_settled = 5005;
+    payment.amount_settled = 1005;
     await ctx.http.post(`/billing/orders/${id}/reconcile`).send({}).expect(201);
     const transaction = await ctx.prisma.billingOrder.findUniqueOrThrow({ where: { id } });
-    payment.amount_settled = 5000;
+    payment.amount_settled = 1000;
     await ctx.prisma.financeInbox.updateMany({
       where: { reference: `billing-fee:${id}` },
       data: { updatedAt: new Date(Date.now() - 600000) },
@@ -853,7 +853,7 @@ describe('Flutterwave banking and Sudo issuing financial boundaries', () => {
       ).balance.toFixed(2),
     ).toBe('0.00');
     expect(
-      await ctx.prisma.financeJournal.count({ where: { reference: `billing:${id}:fees:5000.00` } }),
+      await ctx.prisma.financeJournal.count({ where: { reference: `billing:${id}:fees:1000.00` } }),
     ).toBe(1);
   });
   it('does not grant a hosted purchase when provider amount differs from the quote', async () => {

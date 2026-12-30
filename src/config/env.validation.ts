@@ -146,10 +146,8 @@ export const envValidationSchema = Joi.object({
   SUDO_NGN_CARD_ISSUANCE_FEE: Joi.string()
     .empty('')
     .pattern(/^\d+(\.\d{1,2})?$/)
-    .default('1000.00')
-    .description(
-      'Legacy setting; the total NGN Verve customer creation price is fixed at 1000 NGN',
-    ),
+    .default('500.00')
+    .description('Legacy setting; the total NGN Verve customer creation price is fixed at 500 NGN'),
   SUDO_USD_CARD_ISSUANCE_FEE: Joi.string().allow('').default('0.00'),
   BONDE_JOBS_AUTH_TOKEN: Joi.string().allow('').default(''),
   NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),

@@ -1,15 +1,15 @@
 export const PREMIUM_MONTHLY = {
   id: 'premium-monthly',
   name: 'BONDE Premium',
-  amount: '6000.00',
+  amount: '2000.00',
   currency: 'NGN',
-  credits: 100,
+  credits: 20,
   cardLimit: 15,
 };
 export const PREMIUM_ANNUAL = {
   ...PREMIUM_MONTHLY,
   id: 'premium-annual',
-  amount: '72000.00',
+  amount: '24000.00',
   credits: PREMIUM_MONTHLY.credits * 12,
   monthlyCredits: PREMIUM_MONTHLY.credits,
 };
@@ -36,9 +36,13 @@ export function billingDate(start: Date, months: number) {
   return result;
 }
 export const CREDIT_PACKS = [
-  { id: 'starter-10', name: 'Starter pack', credits: 10, amount: '5000.00', currency: 'NGN' },
-  { id: 'pack-50', name: 'Larger pack', credits: 50, amount: '6000.00', currency: 'NGN' },
-  { id: 'pack-60', name: 'Larger pack', credits: 60, amount: '6500.00', currency: 'NGN' },
-  { id: 'pack-70', name: 'Larger pack', credits: 70, amount: '7000.00', currency: 'NGN' },
+  { id: 'starter-10', name: 'Starter pack', credits: 10, amount: '1000.00', currency: 'NGN' },
+  { id: 'pack-20', name: '20-credit pack', credits: 20, amount: '2000.00', currency: 'NGN' },
+  { id: 'pack-30', name: '30-credit pack', credits: 30, amount: '3000.00', currency: 'NGN' },
+];
+export const BILLING_PRODUCT_IDS = [
+  PREMIUM_MONTHLY.id,
+  PREMIUM_ANNUAL.id,
+  ...CREDIT_PACKS.map((pack) => pack.id),
 ];
 export const WELCOME_CREDITS = 10;

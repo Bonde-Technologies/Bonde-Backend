@@ -224,7 +224,7 @@ function setup(balance = '20000.00') {
     new AiCreditsService(),
   );
   const create = (
-    productId = 'pack-50',
+    productId = 'pack-20',
     idempotencyKey = 'purchase-one',
     recurringConsent = false,
   ) =>
@@ -238,13 +238,49 @@ function setup(balance = '20000.00') {
 }
 
 describe('Billing ledger', () => {
-  it('advertises the smaller welcome and Premium allowances without changing prices or top-up packs', async () => {
+  it.each([
+    ['starter-10', '1000.00', 10, '19000.00'],
+    ['pack-20', '2000.00', 20, '18000.00'],
+    ['pack-30', '3000.00', 30, '17000.00'],
+  ])(
+    'charges and grants the approved %s pack exactly once',
+    async (productId, amount, credits, remaining) => {
+      const f = setup();
+      const order = await f.create(productId);
+      expect(order).toMatchObject({ baseAmount: amount, credits });
+      await Promise.all([
+        f.service.confirm('owner', order.id, '1234'),
+        f.service.confirm('owner', order.id, '1234'),
+      ]);
+      expect(f.state().ledgerBalance.toFixed(2)).toBe(remaining);
+      expect(f.state().credits.purchasedRemaining).toBe(credits);
+      expect(f.state().transactions).toHaveLength(1);
+    },
+  );
+  it('requires review of an old price even when its credit quantity is unchanged', async () => {
+    const f = setup();
+    const order = await f.create('starter-10');
+    f.state().orders[0].amount = new Prisma.Decimal('5000.00');
+    await expect(f.service.confirm('owner', order.id, '1234')).rejects.toThrow('offer has changed');
+    expect(f.state().ledgerBalance.toFixed(2)).toBe('20000.00');
+    expect(f.state().credits.purchasedRemaining).toBe(0);
+  });
+  it.each(['pack-50', 'pack-60', 'pack-70'])(
+    'rejects new purchases of retired %s',
+    async (productId) => {
+      const f = setup();
+      await expect(f.create(productId)).rejects.toThrow('current product');
+      expect(f.state().transactions).toHaveLength(0);
+    },
+  );
+  it('advertises the smaller welcome and Premium allowances with the approved subscription price and top-up packs', async () => {
     const f = setup();
     expect(f.service.catalog()).toMatchObject({
       free: { welcomeCredits: 10 },
-      premium: { credits: 100, amount: '6000.00' },
+      premium: { credits: 20, amount: '2000.00' },
+      annual: { credits: 240, monthlyCredits: 20, amount: '24000.00' },
     });
-    expect(f.service.catalog().packs.map((p) => p.credits)).toEqual([10, 50, 60, 70]);
+    expect(f.service.catalog().packs.map((p) => p.credits)).toEqual([10, 20, 30]);
     expect(await f.service.summary('owner')).toMatchObject({
       welcomeAllowance: 10,
       renewalRequiresReview: false,
@@ -265,7 +301,7 @@ describe('Billing ledger', () => {
     expect(f.state().ledgerBalance.toFixed(2)).toBe('20000.00');
     expect(f.state().orders[0].credits).toBe(8000);
     expect(f.state().transactions).toHaveLength(0);
-    expect((await f.create('premium-monthly', 'new-offer', true)).credits).toBe(100);
+    expect((await f.create('premium-monthly', 'new-offer', true)).credits).toBe(20);
   });
   it('preserves a successful old receipt and its issued current-period credits', async () => {
     const f = setup();
@@ -293,7 +329,7 @@ describe('Billing ledger', () => {
     await Promise.all([f.service.renewDue(), f.service.renewDue()]);
     expect(f.state().profile.billingCancelAtPeriodEnd).toBe(true);
     expect(f.state().transactions).toHaveLength(1);
-    expect(f.state().ledgerBalance.toFixed(2)).toBe('14000.00');
+    expect(f.state().ledgerBalance.toFixed(2)).toBe('18000.00');
     expect(f.db.notification.create).toHaveBeenCalledOnce();
     expect(f.state().orders).toHaveLength(1);
   });
@@ -305,17 +341,17 @@ describe('Billing ledger', () => {
       f.service.confirm('owner', order.id, '1234'),
     ]);
     expect(a.transactionId).toBe(b.transactionId);
-    expect(f.state().ledgerBalance.toFixed(2)).toBe('14000.00');
-    expect(f.state().credits.purchasedRemaining).toBe(50);
+    expect(f.state().ledgerBalance.toFixed(2)).toBe('18000.00');
+    expect(f.state().credits.purchasedRemaining).toBe(20);
     expect(f.state().transactions).toHaveLength(1);
-    expect(f.state().transactions[0].metadata.creditsPurchased).toBe('50');
+    expect(f.state().transactions[0].metadata.creditsPurchased).toBe('20');
   });
   it('declines insufficient funds without granting entitlements', async () => {
-    const f = setup('5999.99');
+    const f = setup('1999.99');
     const order = await f.create();
     const failed = await f.service.confirm('owner', order.id, '1234');
     expect(failed.status).toBe('FAIL');
-    expect(f.state().ledgerBalance.toFixed(2)).toBe('5999.99');
+    expect(f.state().ledgerBalance.toFixed(2)).toBe('1999.99');
     expect(f.state().credits.purchasedRemaining).toBe(0);
     expect(f.state().transactions).toHaveLength(0);
     const retry = await f.create();
@@ -331,12 +367,12 @@ describe('Billing ledger', () => {
     expect(f.state().credits.purchasedRemaining).toBe(0);
     expect(f.state().orders[0].status).toBe('PENDING');
   });
-  it('requires recurring consent, grants 100 credits and retains paid benefits after cancellation', async () => {
+  it('requires recurring consent, grants 20 credits and retains paid benefits after cancellation', async () => {
     const f = setup();
     await expect(f.create('premium-monthly')).rejects.toThrow('terms');
     const order = await f.create('premium-monthly', 'premium', true);
     await f.service.confirm('owner', order.id, '1234');
-    expect(f.state().credits.planRemaining).toBe(100);
+    expect(f.state().credits.planRemaining).toBe(20);
     expect(f.state().profile.cardPlan).toBe('PREMIUM');
     const summary = await f.service.cancel('owner');
     expect(summary).toMatchObject({
@@ -378,9 +414,9 @@ describe('Billing ledger', () => {
     for (const grant of f.state().grants.filter((g) => g.source === 'PLAN'))
       grant.expiresAt = new Date('2000-01-01');
     await Promise.all([f.service.renewDue(), f.service.renewDue()]);
-    expect(f.state().ledgerBalance.toFixed(2)).toBe('8000.00');
+    expect(f.state().ledgerBalance.toFixed(2)).toBe('16000.00');
     expect(f.state().transactions).toHaveLength(2);
-    expect(f.state().credits.planRemaining).toBe(100);
+    expect(f.state().credits.planRemaining).toBe(20);
   });
   it('does not autocharge legacy Premium or a cancelled subscription', async () => {
     const f = setup();
