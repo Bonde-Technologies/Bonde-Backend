@@ -1,5 +1,5 @@
 {
-  "status": "awaiting_domain_handoff",
+  "status": "domain_handoff_complete",
   "date": "2026-12-28",
   "decisions": {
     "main": "pre-release sandbox; shared staging Supabase explicitly approved",
@@ -45,12 +45,7 @@
       "vercel_team_id": ""
     }
   ],
-  "pending": [
-    "move and reassign the seven domains from pappy7",
-    "verify public endpoints after ownership handoff",
-    "verify current native queue activation and durable-job handoff",
-    "remove old projects only after successful handoff"
-  ],
+  "pending": [],
   "git_connections": "verified for all three Vercel projects",
   "environment_sync": {
     "backend": 85,
@@ -62,12 +57,12 @@
     "retired_backend_records": 50,
     "scoped_release_automation": true
   },
-  "domains": "currently owned by pappy7; move only after candidate health verification",
+  "domains": "all seven verified on Bonde; main/staging aliases and apex 308 redirect confirmed",
   "retired_backend_cleanup": {
     "removed": 50,
     "approved": true
   },
-  "repository_publication": "main/staging histories uploaded for all four projects; latest original remote tips being reconciled",
+  "repository_publication": "Bonde canonical main/staging release histories published; pappycoder is manual-only",
   "validation": {
     "backend_local_gate": "passed: 1045 unit, 362 e2e, migration diff and build",
     "backend_tooling": 54,
@@ -108,5 +103,43 @@
     "mobile signing and distribution",
     "signing/Apple identity verification",
     "provider/native acceptance requiring unavailable disposable accounts"
-  ]
+  ],
+  "source_cli_checkpoint": {
+    "scope": "pappy7",
+    "role": "OWNER",
+    "verified_old_project_domains": 7,
+    "atomic_staging_move": "rejected: 404 Project not found; original assignment intact",
+    "dns_verification_records_prepared": 7,
+    "preserve_apex_redirect": {
+      "domain": "usebonde.com",
+      "to": "www.usebonde.com",
+      "status": 308
+    },
+    "next": "user adds TXT records, then CLI returns to Bonde for verification"
+  },
+  "checked_at_utc": "2026-12-28T11:04:00.030123+00:00",
+  "domain_handoff": {
+    "verified_domains": 7,
+    "public_routing_checks_passed": 33,
+    "staging_domain_exceptions": "all three explicitly approved and applied; generated preview hosts remain protected",
+    "queue_activation": {
+      "runs": [
+        52275709382,
+        52275833848
+      ],
+      "attempt": 2,
+      "result": "success; both scheduled true"
+    },
+    "wishlist": "live; all four fields unchanged",
+    "old_projects": "deleted per user report; legacy queue drain not established",
+    "queue_generation": "read-only Redis check matches intended main/staging deployment IDs"
+  },
+  "post_source_deletion": {
+    "date": "2026-12-28",
+    "source_projects": "deleted per user report",
+    "ready_deployments": 6,
+    "http_checks_passed": 9,
+    "queue_generations_match": true,
+    "legacy_pending_work": "not established before deletion"
+  }
 }
