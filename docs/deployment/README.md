@@ -41,11 +41,11 @@ This is the single cross-project rollout checklist. Backend, Admin and Web have 
 
 Observed healthy candidates before the final audit-only commit (deployment URLs retain Vercel protection):
 
-| App | Main sandbox | Staging |
-| --- | --- | --- |
+| App     | Main sandbox                                     | Staging                                          |
+| ------- | ------------------------------------------------ | ------------------------------------------------ |
 | Backend | https://bonde-backend-3qjc2kawf-bonde.vercel.app | https://bonde-backend-zkpzseh97-bonde.vercel.app |
-| Admin | https://bonde-admin-ak0f1q2iy-bonde.vercel.app | https://bonde-admin-3k092bzzd-bonde.vercel.app |
-| Web | https://bonde-nvtyxd4zh-bonde.vercel.app | https://bonde-ezwo38k9b-bonde.vercel.app |
+| Admin   | https://bonde-admin-ak0f1q2iy-bonde.vercel.app   | https://bonde-admin-3k092bzzd-bonde.vercel.app   |
+| Web     | https://bonde-nvtyxd4zh-bonde.vercel.app         | https://bonde-ezwo38k9b-bonde.vercel.app         |
 
 Final audit/publishing-preference commits trigger normal native releases too; subsequent smoke results are recorded in the workspace handoff report. Application UI and approved form source are unchanged by those documentation commits.
 
@@ -81,3 +81,9 @@ Audit-only updates remain on `chore/bonde-deployment-setup`; the verified main/s
 The user reported deleting the old pappy7 projects. Fresh read-only checks confirm all six Bonde releases remain READY. All nine HTTP checks passed: both API health endpoints report database and Redis up; both Admin login pages load; both website domains retain all four approved wishlist fields; both website API proxies are healthy; the apex redirect remains HTTP 308 to www. Both authenticated published release identities match the active Bonde Redis queue-generation deployment IDs. No application release or environment setting was changed.
 
 These observations confirm current Bonde availability and release ownership. They do not establish whether unfinished work existed in the deleted projects or whether all historical jobs completed. Main remains pre-release sandbox; mobile signing and distribution remain deferred. Selected evidence is in the three workspace `outputs/bonde-post-pappy7-deletion-*-2026-12-28.json` files.
+
+## Signup recovery release — 30 December 2026
+
+The welcome-credit provisioning fix passed the complete Backend quality gate, including 1,047 unit tests and all 365 integration tests. It was merged through staging (`c649589ea5bcf6868b7f9ce1dee8731220ff37d3`) to main (`92ac7412ce8b94873bd5e873999b8c9c02b863a8`). Both native Vercel releases are healthy with database and Redis up, and both successful release-activation workflows select the matching deployment generation. The deployed main commit also passed its automatic full CI run.
+
+The website and Admin smoke checks remain healthy, including the unchanged approved wishlist form and apex redirect. No environment settings, production-provider modes or signing configuration were changed. See the [cross-project signup recovery checklist](../verification-signup-recovery-2026-12-30.md) for exact CI runs, release identities and Mobile verification. Main remains pre-release sandbox; Mobile production signing and distribution remain deferred.
